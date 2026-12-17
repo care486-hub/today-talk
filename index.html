@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 한마디</title>
+<meta name="claude:search" content="매일 날짜에 맞춰 짧은 응원과 위로의 한마디를 보여주는 한국어 웹앱입니다. 이전·다음 날로 넘겨 보거나 무작위로 다른 한마디를 뽑고, 복사하거나 마음에 드는 문장을 저장할 수 있습니다. 날마다 바뀌는 단색 배경 위에 해와 언덕 그림이 놓인 포스터 같은 화면입니다. 명언 달력, 하루 한 줄, daily quote.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--a:#2f6fd6;--b:#ffd166;--c:#0e2a5c;--ink:#fff;--paper:light-dark(#fff,#0d1220);--text:light-dark(#141821,#eef1f7);--muted:light-dark(#5b6272,#a4abbb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--text);font:16px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--b);outline-offset:3px}
+.hero{background:var(--a);color:var(--ink);position:relative;overflow:hidden;transition:background .6s}
+.wrap{max-width:1100px;margin:0 auto;padding:20px clamp(16px,4vw,40px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:700 20px/1.1 "Gowun Batang",serif;margin:0}
+.date{font-size:15px;opacity:.9}
+.wrap,.stage{position:relative}.stage{min-height:min(72vh,640px);display:grid;align-items:center;padding:24px 0 120px}
+svg.art{position:absolute;inset:auto 0 0 0;width:100%;height:58%;pointer-events:none}
+blockquote{position:relative;margin:0;max-width:22em;font:700 clamp(30px,5.4vw,52px)/1.3 "Gowun Batang",serif;word-break:keep-all;text-wrap:balance}
+.note{position:relative;margin:18px 0 0;max-width:34em;font-size:17px;opacity:.92;word-break:keep-all}
+.bar{background:var(--c);color:#fff;transition:background .6s}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:14px}
+.bar button{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff}
+.bar button:disabled{opacity:.45;cursor:default}.bar button:hover{background:rgba(255,255,255,.12)}
+.bar .main{background:var(--b);border-color:var(--b);color:#141821;font-weight:700}
+.bar .main:hover{background:var(--b);filter:brightness(1.05)}
+.bar .sp{flex:1}
+#fav[aria-pressed=true]{background:#fff;color:#141821;border-color:#fff}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#141821;color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;font-size:15px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+section .wrap{padding-block:40px}
+h2{font:700 26px/1.2 "Gowun Batang",serif;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 20px}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+li{padding:18px 18px 14px;border-radius:14px;color:#fff;display:flex;flex-direction:column;gap:12px}
+li p{margin:0;font:700 19px/1.45 "Gowun Batang",serif;word-break:keep-all}
+li div{display:flex;justify-content:space-between;align-items:center;font-size:14px;opacity:.9}
+li button{background:none;border:0;color:inherit;min-height:44px;padding:0 4px;text-decoration:underline}
+.empty{color:var(--muted)}
+footer{color:var(--muted);font-size:14px}
+@media(max-width:600px){.stage{padding-bottom:90px}.bar .sp{display:none}.bar button{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hero" id="hero">
+  <svg class="art" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <circle id="sun" cx="900" cy="170" r="110" fill="var(--b)"/>
+        <path d="M0 290 C200 220 380 250 560 290 S900 330 1200 250 V400 H0Z" fill="var(--c)" opacity=".55"/>
+        <path d="M0 340 C260 290 520 320 760 350 S1050 360 1200 320 V400 H0Z" fill="var(--c)"/>
+      </svg>
+  <div class="wrap">
+    <header><h1>오늘의 한마디</h1><span class="date" id="date"></span></header>
+    <div class="stage">
+      <div>
+        <blockquote id="quote"></blockquote>
+        <p class="note" id="note"></p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="bar" id="bar">
+  <div class="wrap">
+    <button id="prev" aria-label="이전 날">← 어제</button>
+    <button id="today">오늘</button>
+    <button id="next" aria-label="다음 날">내일 →</button>
+    <span class="sp"></span>
+    <button id="rand" class="main">다른 한마디</button>
+    <button id="copy">복사</button>
+    <button id="fav" aria-pressed="false">♡ 저장</button>
+  </div>
+</div>
+<section>
+  <div class="wrap">
+    <h2>간직한 한마디</h2>
+    <p class="sub">마음에 남은 문장은 이 브라우저에 저장됩니다.</p>
+    <ul id="list"></ul>
+    <p class="empty" id="empty">아직 저장한 한마디가 없어요. 위에서 ♡ 저장을 눌러 보세요.</p>
+  </div>
+</section>
+<footer><div class="wrap">← → 키로 날짜를, 스페이스바로 다른 한마디를 볼 수 있어요.</div></footer>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const Q=[
+["천천히 가도 괜찮아. 멈추지만 않는다면.","속도보다 방향이 중요한 날이 있어요."],
+["오늘의 나는 어제의 나보다 조금 더 알고 있다.","작은 배움도 쌓이면 길이 됩니다."],
+["완벽한 하루보다 다정한 하루를.","나에게도 남에게도 한 번 더 너그럽게."],
+["잘하고 싶은 마음이 이미 반은 해낸 거야.","시작할 용기를 낸 자신을 믿어 주세요."],
+["쉬어 가는 것도 앞으로 가는 일이다.","충전 없이 오래 달리는 사람은 없어요."],
+["비 온 뒤에 땅은 더 단단해진다.","힘든 시간은 뿌리를 깊게 만듭니다."],
+["작은 친절은 생각보다 멀리 간다.","오늘 누군가에게 따뜻한 말 한마디 건네 보세요."],
+["모든 꽃이 같은 계절에 피지는 않는다.","남의 속도와 비교하지 않아도 돼요."],
+["할 수 있는 것부터, 지금 여기서.","거창한 계획보다 오늘의 한 걸음."],
+["실수는 내가 시도했다는 증거다.","넘어진 자리에서 배운 것을 챙겨 가세요."],
+["마음이 무거운 날엔 하늘을 한 번 보자.","잠깐 고개를 들면 생각보다 넓은 세상이 있어요."],
+["오늘 웃은 일 하나를 기억해 두자.","좋은 순간은 적어 둘수록 오래 남습니다."],
+["나를 아끼는 일은 이기적인 게 아니다.","내가 건강해야 곁의 사람도 지킬 수 있어요."],
+["끝까지 가 본 사람만 아는 풍경이 있다.","조금만 더 가면 보일지도 몰라요."],
+["고민은 줄이고 행동은 하나 늘리기.","생각이 많을 땐 손을 움직여 보세요."],
+["물은 바위를 이기지 않고 돌아서 간다.","부딪히는 대신 다른 길을 찾는 것도 지혜입니다."],
+["오늘의 수고에 박수를.","아무도 몰라줘도 나는 알고 있어요."],
+["좋은 하루는 좋은 아침 한 잔에서 시작된다.","작은 의식이 하루의 결을 바꿉니다."],
+["걱정의 대부분은 오지 않는다.","지금 할 수 있는 일에만 마음을 쓰세요."],
+["느린 걸음도 걸음이다.","매일 조금씩이면 언젠가 닿습니다."],
+["고맙다는 말은 아낄수록 손해다.","오늘 떠오르는 사람에게 연락해 보세요."],
+["나무는 바람을 맞으며 자란다.","흔들리는 건 꺾이는 것과 달라요."],
+["오늘을 잘 보내면 내일이 쉬워진다.","미래의 나에게 작은 선물을 남겨 두세요."],
+["빈 페이지는 무엇이든 될 수 있다.","새로 시작하기에 늦은 날은 없어요."],
+["정답보다 내 답을 찾는 하루.","남들이 정한 기준에서 잠시 벗어나 보세요."],
+["별은 어두울 때 가장 잘 보인다.","힘든 날에 비로소 보이는 것들이 있어요."],
+["한 번에 하나씩.","여러 일을 동시에 붙잡으면 모두 놓치기 쉬워요."],
+["기다림도 준비의 한 부분이다.","아직 때가 아닐 뿐, 멈춘 게 아니에요."],
+["듣는 것만으로 위로가 될 때가 있다.","오늘은 말보다 귀를 먼저 열어 보세요."],
+["어제의 후회는 오늘의 나침반이 된다.","돌아보는 건 같은 길을 다시 걷지 않기 위해서예요."],
+["작은 성공을 자주 축하하자.","목표에 닿기 전에도 기뻐할 이유는 많아요."],
+["내 마음의 날씨는 내가 정한다.","바깥이 흐려도 안쪽은 맑을 수 있어요."],
+["씨앗은 땅속에서 먼저 자란다.","보이지 않는 성장도 성장입니다."],
+["오늘 하루, 나에게 다정하기.","스스로에게 건네는 말이 가장 오래 남아요."],
+["길을 잃으면 새 길을 만난다.","계획대로 되지 않은 날이 이야기가 됩니다."],
+["충분히 잘하고 있어.","이 말이 필요한 당신에게."]
+];
+const P=[
+["#2f6fd6","#ffd166","#0e2a5c"],["#e4572e","#ffe3a3","#5a1a0b"],["#1f8a70","#ffe066","#0b3b2f"],
+["#6b4fbb","#ffc2d1","#2a1a55"],["#d6336c","#ffd8a8","#4d0f26"],["#0f7c90","#fbe7a1","#073b45"],
+["#c2410c","#fde68a","#431407"],["#3d5a80","#f4d35e","#18263a"]
+];
+const $=id=>document.getElementById(id);
+const DAY=864e5;
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dayNum=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY);
+const hash=n=>{let x=(n*2654435761)>>>0;x^=x>>>15;x=Math.imul(x,2246822519)>>>0;x^=x>>>13;return x>>>0};
+const base=new Date();base.setHours(12,0,0,0);
+let off=0,idx=0,favs=[];
+try{favs=JSON.parse(localStorage.getItem('today-talk-favs')||'[]')}catch(e){}
+const saveFavs=()=>{try{localStorage.setItem('today-talk-favs',JSON.stringify(favs))}catch(e){}};
+const cur=()=>new Date(base.getTime()+off*DAY);
+const paint=(i)=>{const [a,b,c]=P[i%P.length],r=document.documentElement.style;r.setProperty('--a',a);r.setProperty('--b',b);r.setProperty('--c',c)};
+function show(i){
+  idx=i;
+  const d=cur();
+  $('quote').textContent=Q[i][0];
+  $('note').textContent=Q[i][1];
+  $('date').textContent=d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'})+(off===0?' · 오늘':'');
+  paint(hash(dayNum(d)+i));
+  $('sun').setAttribute('cx',300+hash(i)%700);
+  const on=favs.includes(Q[i][0]);
+  $('fav').setAttribute('aria-pressed',on);$('fav').textContent=on?'♥ 저장됨':'♡ 저장';
+  $('today').disabled=off===0;
+}
+const ofDay=()=>hash(dayNum(cur()))%Q.length;
+const go=n=>{off=n;show(ofDay())};
+function renderList(){
+  $('empty').hidden=favs.length>0;
+  $('list').innerHTML=favs.map((t,k)=>{const c=P[hash(k+7)%P.length][0];return `<li style="background:${c}"><p></p><div><span>${k+1}</span><button data-k="${k}">지우기</button></div></li>`}).join('');
+  [...$('list').querySelectorAll('li p')].forEach((p,k)=>p.textContent=favs[k]);
+}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1600)}
+function random(){let n;do n=Math.floor(Math.random()*Q.length);while(n===idx&&Q.length>1);show(n)}
+$('prev').onclick=()=>go(off-1);
+$('next').onclick=()=>go(off+1);
+$('today').onclick=()=>go(0);
+$('rand').onclick=random;
+$('copy').onclick=async()=>{const s=`"${Q[idx][0]}"\n— 오늘의 한마디`;try{await navigator.clipboard.writeText(s);toast('복사했어요')}catch(e){toast('복사할 수 없었어요')}};
+$('fav').onclick=()=>{const t=Q[idx][0],k=favs.indexOf(t);if(k<0){favs.unshift(t);toast('저장했어요')}else favs.splice(k,1);saveFavs();renderList();show(idx)};
+$('list').onclick=e=>{const k=e.target.dataset?.k;if(k==null)return;favs.splice(+k,1);saveFavs();renderList();show(idx)};
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowLeft')go(off-1);else if(e.key==='ArrowRight')go(off+1);else if(e.key===' '&&e.target===document.body){e.preventDefault();random()}});
+go(0);renderList();
+}
+</script>
+</body>
+</html>
